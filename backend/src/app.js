@@ -11,6 +11,8 @@ import workoutRoutes from "./routes/workoutRoutes.js";
 import weightRoutes from "./routes/weightRoutes.js";
 import measurementRoutes from "./routes/measurementRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
+
 
 dotenv.config();
 
@@ -51,6 +53,10 @@ app.use("/api/measurements", measurementRoutes);
 
 //dashboard
 app.use("/api/dashboard", dashboardRoutes);
+
+//AI
+app.use("/api/ai", aiRoutes);
+
 
 
 
