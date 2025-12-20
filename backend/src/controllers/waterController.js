@@ -50,3 +50,24 @@ export const getWaterHistory = async (req, res) => {
     res.status(500).json({ message: "Error fetching history", error });
   }
 };
+
+export const deleteWaterLog = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const removed = await Water.findOneAndDelete({
+      _id: id,
+      user: req.user._id
+    });
+
+    if (!removed) {
+      return res.status(404).json({ message: "Water entry not found" });
+    }
+
+    res.json({ message: "Water deleted successfully" });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Error deleting entry" });
+  }
+};

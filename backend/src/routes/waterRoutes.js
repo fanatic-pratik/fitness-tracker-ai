@@ -4,6 +4,7 @@ import {
   addWater,
   getTodayWater,
   getWaterHistory,
+  deleteWaterLog,
 } from "../controllers/waterController.js";
 
 const router = express.Router();
@@ -11,5 +12,6 @@ const router = express.Router();
 router.post("/add", protect, addWater);
 router.get("/today", protect, getTodayWater);
 router.get("/history", protect, getWaterHistory);
+router.delete("/delete/:id", protect, deleteWaterLog);
 
 export default router;

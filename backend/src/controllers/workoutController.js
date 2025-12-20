@@ -57,13 +57,29 @@ export const getWorkoutById = async (req, res) => {
 // UPDATE WORKOUT
 export const updateWorkout = async (req, res) => {
   try {
+    const { exercises } = req.body;
+
+    if (!exercises || exercises.length === 0) {
+      return res.status(400).json({ message: "Exercises required" });
+    }
+
+    const totalCaloriesBurned = exercises.reduce(
+      (sum, ex) => sum + (ex.caloriesBurned || 0),
+      0
+    );
+
     const workout = await Workout.findOneAndUpdate(
       { _id: req.params.id, user: req.user._id },
-      req.body,
+      {
+        exercises,
+        totalCaloriesBurned
+      },
       { new: true }
     );
 
-    if (!workout) return res.status(404).json({ message: "Workout not found" });
+    if (!workout) {
+      return res.status(404).json({ message: "Workout not found" });
+    }
 
     res.json({ message: "Workout updated", workout });
   } catch (err) {

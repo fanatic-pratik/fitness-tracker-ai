@@ -4,6 +4,7 @@ import {
   addFoodLog,
   getTodayFood,
   getFoodHistory,
+  deleteFoodLog,
 } from "../controllers/foodController.js";
 
 const router = express.Router();
@@ -11,5 +12,7 @@ const router = express.Router();
 router.post("/add", protect, addFoodLog);
 router.get("/today", protect, getTodayFood);
 router.get("/history", protect, getFoodHistory);
+router.delete("/delete/:id", protect, deleteFoodLog);
+
 
 export default router;

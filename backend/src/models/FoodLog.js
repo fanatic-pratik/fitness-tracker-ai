@@ -13,10 +13,6 @@ const foodLogSchema = new mongoose.Schema(
     },
     calories: {
       type: Number,
-      required: true,
-    },
-    protein: {
-      type: Number,
       default: 0,
     },
     carbs: {
@@ -24,6 +20,14 @@ const foodLogSchema = new mongoose.Schema(
       default: 0,
     },
     fats: {
+      type: Number,
+      default: 0,
+    },
+    sugar: {
+      type: Number,
+      default: 0,
+    },
+    fiber: {
       type: Number,
       default: 0,
     },

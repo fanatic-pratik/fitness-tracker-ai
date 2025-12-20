@@ -1,46 +1,89 @@
 import FoodLog from "../models/FoodLog.js";
+import { getNutritionFromAPI } from "../utils/nutritionHelper.js";
 
-// Add food item
+const safeN = (val) => (isNaN(val) || val === null ? 0 : Math.round(val));
+
 export const addFoodLog = async (req, res) => {
   try {
-    const { foodName, calories, protein, carbs, fats } = req.body;
+    const { foodName, quantity, confirm } = req.body;
 
-    if (!foodName || !calories) {
-      return res
-        .status(400)
-        .json({ message: "Food name and calories are required" });
+    if (!foodName || !quantity) {
+      return res.status(400).json({ message: "Food name and quantity required" });
     }
 
-    const food = await FoodLog.create({
+    let formattedQuery;
+
+    // If quantity is missing → assume 100g
+    if (!quantity || quantity.trim() === "") {
+      formattedQuery = `100g ${foodName}`;
+    }
+
+    // If quantity contains “cup”, “piece”, “kg” → trust user input
+    else if (/[a-zA-Z]/.test(quantity)) {
+      formattedQuery = `${quantity} ${foodName}`;
+    }
+
+    // If just number → add grams
+    else {
+      formattedQuery = `${quantity}g ${foodName}`;
+    }
+
+    const nutrition = await getNutritionFromAPI(formattedQuery);
+
+
+    if (!nutrition) {
+      return res.status(400).json({
+        message: "Food not found. Try more details: (e.g. 150g rice, 2 roti)"
+      });
+    }
+
+    const preview = {
+      foodName: nutrition.foodName,
+      calories: safeN(nutrition.calories),
+      carbs: safeN(nutrition.carbs),
+      fats: safeN(nutrition.fats),
+      sugar: safeN(nutrition.sugar),
+      fiber: safeN(nutrition.fiber),
+      raw: nutrition.raw
+    };
+
+    // Step 1: Preview nutrition
+    if (!confirm) {
+      return res.json({ preview });
+    }
+
+    // Step 2: Confirm and save
+    const saved = await FoodLog.create({
       user: req.user._id,
-      foodName,
-      calories,
-      protein,
-      carbs,
-      fats,
+      ...preview
     });
 
-    res.json({ message: "Food logged successfully", food });
-  } catch (error) {
-    res.status(500).json({ message: "Error adding food", error });
+    res.json({ message: "Food saved!", food: saved });
+
+  } catch (err) {
+    console.error("FoodLog Error:", err);
+    res.status(500).json({ message: "Internal error", err });
   }
 };
 
-// Get today's food + calories total
+// -------- TODAY SUMMARY -------- //
+
 export const getTodayFood = async (req, res) => {
   try {
-    const today = new Date().setHours(0, 0, 0, 0);
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
 
     const logs = await FoodLog.find({
       user: req.user._id,
-      date: today,
+      createdAt: { $gte: start }
     });
 
-    const totalCalories = logs.reduce((sum, item) => sum + item.calories, 0);
+    const totalCalories = logs.reduce((sum, i) => sum + safeN(i.calories), 0);
 
     res.json({ totalCalories, logs });
-  } catch (error) {
-    res.status(500).json({ message: "Error fetching food data", error });
+
+  } catch (err) {
+    res.status(500).json({ message: "Error fetching today's food" });
   }
 };
 
@@ -56,3 +99,28 @@ export const getFoodHistory = async (req, res) => {
     res.status(500).json({ message: "Error fetching history", error });
   }
 };
+
+
+
+
+export const deleteFoodLog = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const removed = await FoodLog.findOneAndDelete({
+      _id: id,
+      user: req.user._id
+    });
+
+    if (!removed) {
+      return res.status(404).json({ message: "Food entry not found" });
+    }
+
+    res.json({ message: "Food deleted successfully" });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Error deleting entry" });
+  }
+};
+
